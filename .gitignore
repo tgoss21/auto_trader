@@ -1,0 +1,88 @@
+# TradingView Webhook Trade Recorder - Git Ignore
+
+# Environment variables and secrets
+.env
+moomoo_credentials.env
+*.env
+!.env.example
+
+# API Keys and Certificates
+*.pem
+*.key
+*.crt
+private_key.pem
+public_key.pem
+
+# Excel files (contains trading data)
+*.xlsx
+*.xls
+trades_log.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Render/Heroku
+.render/

@@ -1,0 +1,24 @@
+# TradingView Webhook Trade Recorder - Python Dependencies
+
+# Web Framework
+Flask>=3.0.0
+Werkzeug>=3.0.1
+
+# Data Validation
+pydantic>=2.5.0
+
+# Excel File Handling
+pandas>=2.2.0
+openpyxl>=3.1.2
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# Timezone Support
+pytz>=2023.3
+
+# Production Server (WSGI)
+gunicorn>=21.2.0
+
+# Optional: For better error messages and debugging
+python-json-logger>=2.0.7
