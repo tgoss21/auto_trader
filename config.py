@@ -34,7 +34,7 @@ class Config:
     @classmethod
     def validate(cls):
         """Validate that required configuration is present."""
-        errors = []
+        errors: list[str] = []
 
         if not cls.WEBHOOK_API_KEY:
             errors.append("WEBHOOK_API_KEY is not set in environment variables")

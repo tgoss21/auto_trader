@@ -11,15 +11,12 @@ from pathlib import Path
 from typing import Optional, Tuple
 from models import TradeRecord
 from config import Config
-from openpyxl import load_workbook
-from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
 
 
 class ExcelHandler:
     """Handles all Excel file operations for trade recording."""
 
-    def __init__(self, file_path: str = None):
+    def __init__(self, file_path: str | None = None):
         """
         Initialize Excel handler.
 
@@ -30,7 +27,7 @@ class ExcelHandler:
         self.timezone = pytz.timezone(Config.TIMEZONE)
         self._ensure_file_exists()
 
-    def _ensure_file_exists(self):
+    def _ensure_file_exists(self) -> None:
         """Create Excel file with both sheets if it doesn't exist."""
         if not os.path.exists(self.file_path):
             print(f"Creating new Excel file: {self.file_path}")
@@ -108,7 +105,7 @@ class ExcelHandler:
             print(f"Error reading sheet '{sheet_name}': {e}")
             return pd.DataFrame()
 
-    def _write_sheet(self, df: pd.DataFrame, sheet_name: str):
+    def _write_sheet(self, df: pd.DataFrame, sheet_name: str) -> None:
         """
         Write DataFrame to a specific sheet with summary section, preserving other sheets.
 
@@ -137,159 +134,9 @@ class ExcelHandler:
                 start_row = len(summary_df) + 2  # +2 for header and blank row
                 df.to_excel(writer, sheet_name=sheet_name, index=False, startrow=start_row)
 
-            # Apply styling after writing
-            self._apply_styling(sheet_name, len(summary_df), len(df))
-
         except Exception as e:
             raise Exception(f"Failed to write to Excel: {e}")
 
-    def _apply_styling(self, sheet_name: str, summary_rows: int, data_rows: int):
-        """
-        Apply styling and conditional formatting to the Excel sheet.
-
-        Args:
-            sheet_name: Name of sheet to style
-            summary_rows: Number of rows in summary section
-            data_rows: Number of data rows
-        """
-        try:
-            wb = load_workbook(self.file_path)
-            ws = wb[sheet_name]
-
-            # Define colors
-            green_fill = PatternFill(start_color="C6EFCE", end_color="C6EFCE", fill_type="solid")
-            red_fill = PatternFill(start_color="FFC7CE", end_color="FFC7CE", fill_type="solid")
-            light_blue_fill = PatternFill(start_color="DDEBF7", end_color="DDEBF7", fill_type="solid")
-            dark_blue_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
-            yellow_fill = PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
-
-            white_font = Font(bold=True, color="FFFFFF", size=12)
-            bold_font = Font(bold=True, size=11)
-            header_font = Font(bold=True, size=14, color="1F4E78")
-
-            center_align = Alignment(horizontal="center", vertical="center")
-            left_align = Alignment(horizontal="left", vertical="center")
-
-            thin_border = Border(
-                left=Side(style='thin'),
-                right=Side(style='thin'),
-                top=Side(style='thin'),
-                bottom=Side(style='thin')
-            )
-
-            # 1. Style Summary Section Header
-            ws['A1'].font = header_font
-            ws['A1'].fill = light_blue_fill
-            ws['A1'].alignment = center_align
-
-            # Style summary rows
-            for row in range(2, summary_rows + 1):
-                ws[f'A{row}'].font = bold_font
-                ws[f'A{row}'].alignment = left_align
-                ws[f'B{row}'].alignment = left_align
-
-                # Highlight key metrics
-                if 'Profit/Loss' in str(ws[f'A{row}'].value):
-                    ws[f'A{row}'].fill = yellow_fill
-                    ws[f'B{row}'].fill = yellow_fill
-                    ws[f'B{row}'].font = bold_font
-
-            # 2. Style Trade Data Headers
-            header_row = summary_rows + 2
-            for col_num, cell in enumerate(ws[header_row], 1):
-                cell.fill = dark_blue_fill
-                cell.font = white_font
-                cell.alignment = center_align
-                cell.border = thin_border
-
-            # 3. Find column indices
-            col_indices = {}
-            for col_num, cell in enumerate(ws[header_row], 1):
-                col_indices[cell.value] = col_num
-
-            # 4. Apply conditional formatting to data rows
-            data_start_row = header_row + 1
-            data_end_row = header_row + data_rows
-
-            for row_num in range(data_start_row, data_end_row + 1):
-                # Apply borders to all cells
-                for col_num in range(1, len(col_indices) + 1):
-                    cell = ws.cell(row=row_num, column=col_num)
-                    cell.border = thin_border
-                    cell.alignment = center_align
-
-                # Color Profit_Loss column
-                if 'Profit_Loss' in col_indices:
-                    col = col_indices['Profit_Loss']
-                    cell = ws.cell(row=row_num, column=col)
-                    if cell.value and cell.value != '':
-                        try:
-                            value = float(cell.value)
-                            if value > 0:
-                                cell.fill = green_fill
-                                cell.font = Font(bold=True, color="006100")
-                            elif value < 0:
-                                cell.fill = red_fill
-                                cell.font = Font(bold=True, color="9C0006")
-                        except (ValueError, TypeError):
-                            pass
-
-                # Color Profit_Loss_Pct column
-                if 'Profit_Loss_Pct' in col_indices:
-                    col = col_indices['Profit_Loss_Pct']
-                    cell = ws.cell(row=row_num, column=col)
-                    if cell.value and cell.value != '' and '%' in str(cell.value):
-                        try:
-                            pct_str = str(cell.value).replace('%', '')
-                            value = float(pct_str)
-                            if value > 0:
-                                cell.fill = green_fill
-                                cell.font = Font(bold=True, color="006100")
-                            elif value < 0:
-                                cell.fill = red_fill
-                                cell.font = Font(bold=True, color="9C0006")
-                        except (ValueError, TypeError):
-                            pass
-
-                # Color Status column
-                if 'Status' in col_indices:
-                    col = col_indices['Status']
-                    cell = ws.cell(row=row_num, column=col)
-                    if cell.value == 'RECORDED':
-                        cell.fill = green_fill
-                        cell.font = Font(bold=True, color="006100")
-                    elif cell.value == 'ERROR':
-                        cell.fill = red_fill
-                        cell.font = Font(bold=True, color="9C0006")
-
-                # Highlight Action column
-                if 'Action' in col_indices:
-                    col = col_indices['Action']
-                    cell = ws.cell(row=row_num, column=col)
-                    if cell.value == 'BUY':
-                        cell.font = Font(bold=True, color="0070C0")
-                    elif cell.value == 'SELL':
-                        cell.font = Font(bold=True, color="C00000")
-
-            # 5. Auto-adjust column widths
-            for column in ws.columns:
-                max_length = 0
-                column_letter = get_column_letter(column[0].column)
-                for cell in column:
-                    try:
-                        if cell.value:
-                            max_length = max(max_length, len(str(cell.value)))
-                    except:
-                        pass
-                adjusted_width = min(max_length + 2, 20)
-                ws.column_dimensions[column_letter].width = adjusted_width
-
-            # Save the workbook
-            wb.save(self.file_path)
-
-        except Exception as e:
-            print(f"Warning: Failed to apply styling: {e}")
-            # Don't raise exception, styling is optional
 
     def _find_open_position(self, df: pd.DataFrame, symbol: str) -> Optional[int]:
         """
@@ -489,7 +336,7 @@ class ExcelHandler:
 
         return trade_record
 
-    def get_sheet_summary(self, sheet_name: str) -> dict:
+    def get_sheet_summary(self, sheet_name: str) -> dict[str, int | float]:
         """
         Get summary statistics for a sheet.
 

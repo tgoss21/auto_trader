@@ -9,10 +9,11 @@ Flask server with two webhook endpoints:
 from flask import Flask, request, jsonify
 from pydantic import ValidationError
 from datetime import datetime
+from typing import Any
 import pytz
 
 from config import Config
-from models import TradeWebhook, WebhookResponse
+from models import TradeWebhook
 from excel_handler import ExcelHandler
 
 
@@ -25,7 +26,7 @@ def validate_api_key(api_key: str) -> bool:
     return api_key == Config.WEBHOOK_API_KEY
 
 
-def process_webhook(mode: str) -> tuple:
+def process_webhook(mode: str) -> tuple[dict[str, Any], int]:
     """
     Process incoming webhook request.
 
@@ -37,6 +38,9 @@ def process_webhook(mode: str) -> tuple:
     """
     # Determine sheet name based on mode
     sheet_name = Config.PRODUCTION_SHEET if mode == "production" else Config.TEST_SHEET
+
+    # Initialize data to None for exception handler
+    data: dict[str, Any] | None = None
 
     try:
         # Parse JSON data
@@ -108,7 +112,7 @@ def process_webhook(mode: str) -> tuple:
         )
 
         # Prepare response
-        response_data = {
+        response_data: dict[str, Any] = {
             "status": "success",
             "message": f"Trade recorded to {mode.capitalize()} Mode",
             "trade": {

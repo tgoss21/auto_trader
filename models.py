@@ -4,8 +4,7 @@ Uses Pydantic for automatic validation and type checking.
 """
 
 from pydantic import BaseModel, Field, field_validator
-from typing import Literal
-from datetime import datetime
+from typing import Literal, Any
 
 
 class TradeWebhook(BaseModel):
@@ -73,7 +72,7 @@ class TradeRecord(BaseModel):
     profit_loss_pct: float | None = Field(default=None, description="Profit/Loss percentage")
     error_message: str | None = Field(default=None, description="Error message if status is ERROR")
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for Excel export."""
         return {
             'Timestamp': self.timestamp,
@@ -98,5 +97,5 @@ class WebhookResponse(BaseModel):
 
     status: Literal["success", "error"] = Field(..., description="Response status")
     message: str = Field(..., description="Response message")
-    trade: dict | None = Field(default=None, description="Trade details if successful")
+    trade: dict[str, Any] | None = Field(default=None, description="Trade details if successful")
     error: str | None = Field(default=None, description="Error details if failed")

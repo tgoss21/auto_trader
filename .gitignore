@@ -41,7 +41,7 @@ wheels/
 *.egg
 MANIFEST
 
-# Virtual Environment
+# Virtual Environment#
 venv/
 env/
 ENV/
