@@ -6,7 +6,7 @@ Flask server with two webhook endpoints:
 - /webhook/test - Records to Test Mode sheet
 """
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from pydantic import ValidationError
 from datetime import datetime
 from typing import Any
@@ -224,10 +224,54 @@ def index():
         "endpoints": {
             "production": "/webhook/production",
             "test": "/webhook/test",
-            "health": "/health"
+            "health": "/health",
+            "download": "/download"
         },
         "status": "running"
     }), 200
+
+
+@app.route('/download', methods=['GET'])
+def download():
+    """
+    Download the Excel file.
+    Requires API key authentication via query parameter.
+
+    Usage: /download?api_key=your-api-key-here
+    """
+    try:
+        # Get API key from query parameter
+        api_key = request.args.get('api_key')
+
+        # Validate API key
+        if not api_key or not validate_api_key(api_key):
+            return jsonify({
+                "status": "error",
+                "message": "Unauthorized",
+                "error": "Invalid or missing API key"
+            }), 401
+
+        # Send the Excel file
+        return send_file(
+            Config.EXCEL_FILE_PATH,
+            as_attachment=True,
+            download_name='trades_log.xlsx',
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+
+    except FileNotFoundError:
+        return jsonify({
+            "status": "error",
+            "message": "Excel file not found",
+            "error": "No trades have been recorded yet"
+        }), 404
+
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": "Failed to download file",
+            "error": str(e)
+        }), 500
 
 
 if __name__ == '__main__':
